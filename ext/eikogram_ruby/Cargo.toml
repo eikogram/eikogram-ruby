@@ -12,7 +12,7 @@ description = "Ruby bindings for the Eikogram Drawing Model (the eikogram crate)
 crate-type = ["cdylib"]
 
 [dependencies]
-magnus = "0.9"
+magnus = "0.9.5"
 # eikogram 0.1.2 is the Eikogram Drawing Model (EKM): the format-neutral
 # vector drawing super-model this gem exposes in Ruby. Its optional
 # `gradients` and `raster` features stay off, as in the crate's default:
