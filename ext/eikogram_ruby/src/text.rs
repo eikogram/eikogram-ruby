@@ -10,7 +10,7 @@ use ::eikogram::{
 
 use crate::drawing::{device_point_arg, device_rect_arg, DevicePoint, DeviceRect};
 use crate::paint::{color_arg, Color};
-use crate::util::{arg_error, bytes_arg, coerce_string, Kw};
+use crate::util::{arg_error, bytes_arg, coerce_string, define_value_equality, Kw};
 
 // ---------------------------------------------------------------------------
 // TextAnchor / BaselineMode (Symbols)
@@ -61,7 +61,7 @@ fn parse_baseline_mode(ruby: &Ruby, value: Value, name: &str) -> Result<CoreBase
 // ---------------------------------------------------------------------------
 
 /// The recovered native font facts of a canonical rotated text run.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::TextNative", free_immediately, size)]
 pub(crate) struct TextNative {
     pub(crate) inner: CoreTextNative,
@@ -97,7 +97,7 @@ impl TextNative {
 // ---------------------------------------------------------------------------
 
 /// A text run's resolved device facts.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::TextRun", free_immediately, size)]
 pub(crate) struct TextRun {
     pub(crate) inner: CoreTextRun,
@@ -147,7 +147,7 @@ impl TextRun {
 // ---------------------------------------------------------------------------
 
 /// A text run in output space: placement, font identity, anchor and content.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::TextDraw", free_immediately, size)]
 pub(crate) struct TextDraw {
     pub(crate) inner: CoreTextDraw,
@@ -329,6 +329,12 @@ pub(crate) fn define(ruby: &Ruby, module: RModule) -> Result<(), Error> {
     text_draw.define_method("native", method!(TextDraw::native, 0))?;
     text_draw.define_method("font_continuation", method!(TextDraw::font_continuation, 0))?;
     text_draw.define_method("device_run", method!(TextDraw::device_run, 0))?;
+
+    // Value equality on every text class: `==`, `eql?` and `hash` follow the
+    // wrapped eikogram value's Rust `PartialEq`.
+    define_value_equality!(text_native, TextNative)?;
+    define_value_equality!(text_run, TextRun)?;
+    define_value_equality!(text_draw, TextDraw)?;
 
     Ok(())
 }

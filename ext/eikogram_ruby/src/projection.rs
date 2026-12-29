@@ -7,11 +7,11 @@ use magnus::{function, method, Error, RArray, RModule, Ruby, Value};
 
 use ::eikogram::{LossEntry as CoreLossEntry, LossReport as CoreLossReport};
 
-use crate::util::{coerce_string, obj_arg, Kw};
+use crate::util::{coerce_string, define_value_equality, obj_arg, Kw};
 
 /// One recorded loss: a stable machine-readable code and a human-readable
 /// detail.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::LossEntry", free_immediately, size)]
 pub(crate) struct LossEntry {
     pub(crate) inner: CoreLossEntry,
@@ -39,6 +39,7 @@ impl LossEntry {
 
 /// The report a projection carries: empty when faithful, one entry per loss
 /// when loud.
+#[derive(Clone, Debug, PartialEq)]
 #[magnus::wrap(class = "Eikogram::LossReport", free_immediately, size)]
 pub(crate) struct LossReport {
     inner: RefCell<CoreLossReport>,
@@ -128,6 +129,11 @@ pub(crate) fn define(ruby: &Ruby, module: RModule) -> Result<(), Error> {
     loss_report.define_method("push", method!(LossReport::push, 2))?;
     loss_report.define_method("merge", method!(LossReport::merge, 1))?;
     loss_report.define_method("to_s", method!(LossReport::to_s, 0))?;
+
+    // Value equality on the projection classes: `==`, `eql?` and `hash`
+    // follow the wrapped eikogram value's Rust `PartialEq`.
+    define_value_equality!(loss_entry, LossEntry)?;
+    define_value_equality!(loss_report, LossReport)?;
 
     Ok(())
 }

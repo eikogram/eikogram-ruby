@@ -70,6 +70,11 @@ example `Canvas.new(width:, height:, preamble:)`, `Fill.solid(color:)`,
 `LossReport.loss(code, detail)` keep positional arguments. Unknown keywords
 raise `ArgumentError`.
 
+Model values compare by value, as the Rust `PartialEq` does: `==`, `eql?`
+and `hash` on every model class follow the wrapped `eikogram` value, so two
+drawings built from equal parts are equal (`drawing_a == drawing_b`), and a
+model value works as a Hash key.
+
 ## The `eikogram` command
 
 The command validates vector graphics files

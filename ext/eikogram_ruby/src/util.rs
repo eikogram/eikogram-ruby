@@ -1,6 +1,9 @@
-//! Shared helpers: keyword argument access and Ruby value coercions.
+//! Shared helpers: keyword argument access, Ruby value coercions, and the
+//! value equality shared by the model classes.
 
 use std::borrow::Cow;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 
 use magnus::prelude::*;
 use magnus::r_hash::ForEach;
@@ -108,6 +111,45 @@ where
     Obj::<T>::try_convert(value)
         .map_err(|_| type_error(ruby, format!("{name} must be an Eikogram::{class_name}")))
 }
+
+/// Hashes a wrapped model value consistently with value equality: the
+/// value's `Debug` rendering is deterministic and equal values render
+/// identically, except that `-0.0` equals `0.0` under `PartialEq` while
+/// rendering differently: normalize the negative-zero token so equal values
+/// hash the same.
+pub(crate) fn hash_value<T: std::fmt::Debug>(value: &T) -> i64 {
+    let rendered = format!("{value:?}").replace("-0.0", "0.0");
+    let mut hasher = DefaultHasher::new();
+    rendered.hash(&mut hasher);
+    (hasher.finish() >> 1) as i64
+}
+
+/// Defines Ruby value equality on a wrapped model class: `==`, `eql?` and
+/// `hash` follow the wrapped value's Rust `PartialEq` (derived on each
+/// wrapper type, whose only field is the wrapped model value). A value is
+/// unequal to anything that is not a wrapped value of the same model class
+/// (another class, `nil`, a Symbol, ...).
+macro_rules! define_value_equality {
+    ($class:expr, $ty:ty) => {{
+        fn value_eq(rb_self: &$ty, other: ::magnus::Value) -> bool {
+            use ::magnus::TryConvert as _;
+            match ::magnus::typed_data::Obj::<$ty>::try_convert(other) {
+                Ok(other) => rb_self == &*other,
+                Err(_) => false,
+            }
+        }
+
+        fn value_hash(rb_self: &$ty) -> i64 {
+            $crate::util::hash_value(rb_self)
+        }
+
+        $class
+            .define_method("==", ::magnus::method!(value_eq, 1))
+            .and_then(|()| $class.define_method("eql?", ::magnus::method!(value_eq, 1)))
+            .and_then(|()| $class.define_method("hash", ::magnus::method!(value_hash, 0)))
+    }};
+}
+pub(crate) use define_value_equality;
 
 /// Keyword arguments of a constructor or method: a strict accessor that
 /// rejects unknown keywords with an ArgumentError.

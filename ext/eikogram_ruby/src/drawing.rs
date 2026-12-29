@@ -23,7 +23,9 @@ use crate::paint::{
     DevicePaint, PathPaint,
 };
 use crate::text::TextDraw;
-use crate::util::{arg_error, array_arg, bytes_arg, coerce_string, obj_arg, Kw};
+use crate::util::{
+    arg_error, array_arg, bytes_arg, coerce_string, define_value_equality, obj_arg, Kw,
+};
 
 // ---------------------------------------------------------------------------
 // Point / rect helpers (shared with the other modules)
@@ -54,7 +56,7 @@ fn matrix_arg(ruby: &Ruby, value: Value, name: &str) -> Result<CoreMatrix, Error
 // ---------------------------------------------------------------------------
 
 /// The preamble anchor: a translate applied to all content.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Preamble", free_immediately, size)]
 pub(crate) struct Preamble {
     pub(crate) inner: CorePreamble,
@@ -81,7 +83,7 @@ impl Preamble {
 }
 
 /// The drawing canvas: output dimensions and the preamble anchor.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Canvas", free_immediately, size)]
 pub(crate) struct Canvas {
     pub(crate) inner: CoreCanvas,
@@ -151,7 +153,7 @@ impl Canvas {
 // ---------------------------------------------------------------------------
 
 /// A device-space point (resolved record coordinates).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::DevicePoint", free_immediately, size)]
 pub(crate) struct DevicePoint {
     pub(crate) inner: CoreDevicePoint,
@@ -178,7 +180,7 @@ impl DevicePoint {
 }
 
 /// A device-space rectangle (resolved record coordinates).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::DeviceRect", free_immediately, size)]
 pub(crate) struct DeviceRect {
     pub(crate) inner: CoreDeviceRect,
@@ -219,7 +221,7 @@ impl DeviceRect {
 // ---------------------------------------------------------------------------
 
 /// The clip shape: bounds or carried path geometry.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ClipShape", free_immediately, size)]
 pub(crate) struct ClipShape {
     pub(crate) inner: CoreClipShape,
@@ -259,7 +261,7 @@ impl ClipShape {
 }
 
 /// A clip definition: an id plus the clip shape.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ClipDef", free_immediately, size)]
 pub(crate) struct ClipDef {
     pub(crate) inner: CoreClipDef,
@@ -306,7 +308,7 @@ impl ClipDef {
 // ---------------------------------------------------------------------------
 
 /// The payload format of a raster reference.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::RasterFormat", free_immediately, size)]
 pub(crate) struct RasterFormat {
     pub(crate) inner: CoreRasterFormat,
@@ -345,7 +347,7 @@ impl RasterFormat {
 }
 
 /// An embedded raster payload: opaque bytes plus their format.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Raster", free_immediately, size)]
 pub(crate) struct Raster {
     pub(crate) inner: CoreRaster,
@@ -391,7 +393,7 @@ impl Raster {
 }
 
 /// A raster pattern definition: an embedded image plus the pattern wrapper.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::RasterPatternDef", free_immediately, size)]
 pub(crate) struct RasterPatternDef {
     pub(crate) inner: CoreRasterPatternDef,
@@ -434,7 +436,7 @@ impl RasterPatternDef {
 }
 
 /// A hatch pattern definition: the tile geometry drawn in the hatch colour.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::HatchPatternDef", free_immediately, size)]
 pub(crate) struct HatchPatternDef {
     pub(crate) inner: CoreHatchPatternDef,
@@ -484,7 +486,7 @@ impl HatchPatternDef {
 // ---------------------------------------------------------------------------
 
 /// Rect-family geometry in output space.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ShapeKind", free_immediately, size)]
 pub(crate) struct ShapeKind {
     pub(crate) inner: CoreShapeKind,
@@ -600,7 +602,7 @@ impl ShapeKind {
 }
 
 /// The geometry of a drawn shape.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ShapeDraw", free_immediately, size)]
 pub(crate) struct ShapeDraw {
     pub(crate) inner: CoreShapeDraw,
@@ -672,7 +674,7 @@ fn arc_kind_name(kind: CoreArcKind) -> &'static str {
 }
 
 /// A native circular arc form, resolved in device units.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ArcForm", free_immediately, size)]
 pub(crate) struct ArcForm {
     pub(crate) inner: CoreArcForm,
@@ -778,7 +780,7 @@ fn figure_paint_name(paint: CoreFigurePaint) -> &'static str {
 }
 
 /// The drawing program a resolved path run expresses.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::PathProgram", free_immediately, size)]
 pub(crate) struct PathProgram {
     pub(crate) inner: CorePathProgram,
@@ -942,7 +944,7 @@ impl PathProgram {
 // ---------------------------------------------------------------------------
 
 /// Placement of an embedded image, per authoring family.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ImageArrangement", free_immediately, size)]
 pub(crate) struct ImageArrangement {
     pub(crate) inner: CoreImageArrangement,
@@ -1069,7 +1071,7 @@ impl ImageArrangement {
 }
 
 /// A placed embedded image: the raster payload plus its resolved placement.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::ImageDraw", free_immediately, size)]
 pub(crate) struct ImageDraw {
     pub(crate) inner: CoreImageDraw,
@@ -1119,7 +1121,7 @@ impl ImageDraw {
 // ---------------------------------------------------------------------------
 
 /// The provenance rectangle: attribute values in carried textual form.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::BareRect", free_immediately, size)]
 pub(crate) struct BareRect {
     pub(crate) inner: CoreBareRect,
@@ -1161,7 +1163,7 @@ impl BareRect {
 }
 
 /// A drawn run's carried provenance payload.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Provenance", free_immediately, size)]
 pub(crate) struct Provenance {
     pub(crate) inner: CoreProvenance,
@@ -1221,7 +1223,7 @@ impl Provenance {
 // ---------------------------------------------------------------------------
 
 /// The drawn geometry of a run.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::DrawBody", free_immediately, size)]
 pub(crate) struct DrawBody {
     pub(crate) inner: CoreDrawBody,
@@ -1335,7 +1337,7 @@ impl DrawBody {
 }
 
 /// Path geometry plus its drawing program when one is resolved.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::PathDraw", free_immediately, size)]
 pub(crate) struct PathDraw {
     pub(crate) inner: CorePathDraw,
@@ -1363,7 +1365,7 @@ impl PathDraw {
 }
 
 /// A drawn run: geometry, paint and the authoring arrangement.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Draw", free_immediately, size)]
 pub(crate) struct Draw {
     pub(crate) inner: CoreDraw,
@@ -1491,7 +1493,7 @@ impl Draw {
 // ---------------------------------------------------------------------------
 
 /// One display-list item.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Item", free_immediately, size)]
 pub(crate) struct Item {
     pub(crate) inner: CoreItem,
@@ -1655,7 +1657,7 @@ impl Item {
 // ---------------------------------------------------------------------------
 
 /// The drawing: canvas plus ordered display list.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Drawing", free_immediately, size)]
 pub(crate) struct Drawing {
     pub(crate) inner: CoreDrawing,
@@ -1930,6 +1932,32 @@ pub(crate) fn define(ruby: &Ruby, module: RModule) -> Result<(), Error> {
     drawing.define_singleton_method("new", function!(Drawing::new, -1))?;
     drawing.define_method("canvas", method!(Drawing::canvas, 0))?;
     drawing.define_method("items", method!(Drawing::items, 0))?;
+
+    // Value equality on every drawing class: `==`, `eql?` and `hash` follow
+    // the wrapped eikogram value's Rust `PartialEq`.
+    define_value_equality!(preamble, Preamble)?;
+    define_value_equality!(canvas, Canvas)?;
+    define_value_equality!(device_point, DevicePoint)?;
+    define_value_equality!(device_rect, DeviceRect)?;
+    define_value_equality!(clip_shape, ClipShape)?;
+    define_value_equality!(clip_def, ClipDef)?;
+    define_value_equality!(raster_format, RasterFormat)?;
+    define_value_equality!(raster, Raster)?;
+    define_value_equality!(raster_pattern_def, RasterPatternDef)?;
+    define_value_equality!(hatch_pattern_def, HatchPatternDef)?;
+    define_value_equality!(shape_kind, ShapeKind)?;
+    define_value_equality!(shape_draw, ShapeDraw)?;
+    define_value_equality!(arc_form, ArcForm)?;
+    define_value_equality!(path_program, PathProgram)?;
+    define_value_equality!(image_arrangement, ImageArrangement)?;
+    define_value_equality!(image_draw, ImageDraw)?;
+    define_value_equality!(bare_rect, BareRect)?;
+    define_value_equality!(provenance, Provenance)?;
+    define_value_equality!(draw_body, DrawBody)?;
+    define_value_equality!(path_draw, PathDraw)?;
+    define_value_equality!(draw, Draw)?;
+    define_value_equality!(item, Item)?;
+    define_value_equality!(drawing, Drawing)?;
 
     Ok(())
 }

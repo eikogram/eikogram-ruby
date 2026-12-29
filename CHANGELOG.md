@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The Drawing Model classes compare by value: `==`, `eql?` and `hash`
+  follow the wrapped `eikogram` value's `PartialEq`.
+- Bind `eikogram` 0.1.2 (default-feature vocabulary unchanged from 0.1.1;
+  the crate's optional `gradients` and `raster` features stay off).
+
 ## 0.1.0
 
 - Initial release: the `eikogram` umbrella gem and command.

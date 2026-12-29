@@ -971,4 +971,88 @@ RSpec.describe Eikogram do
         .to raise_error(described_class) { |error| expect(error.report).to eq(report) }
     end
   end
+
+  describe "value equality" do
+    def drawing(width)
+      body = Eikogram::DrawBody.shape(shape: Eikogram::ShapeDraw.rect(x: 0, y: 0, width: 1, height: 1))
+      paint = Eikogram::PathPaint.new(fill: Eikogram::Fill.solid(color: Eikogram::Color.black))
+      Eikogram::Drawing.new(
+        canvas: Eikogram::Canvas.new(width: width, height: 10),
+        items: [Eikogram::Item.draw(draw: Eikogram::Draw.new(body: body, paint: paint))],
+      )
+    end
+
+    it "compares model values by their wrapped eikogram value" do
+      color = Eikogram::Color.new(red: 1, green: 2, blue: 3)
+
+      expect(color).to eq(Eikogram::Color.new(red: 1, green: 2, blue: 3))
+      expect(color).to eql(Eikogram::Color.new(red: 1, green: 2, blue: 3))
+      expect(color).not_to eq(Eikogram::Color.new(red: 1, green: 2, blue: 4))
+      expect(color).not_to eq(Eikogram::Color.black)
+    end
+
+    it "compares nested drawings by value" do
+      first = drawing(10)
+      second = drawing(10)
+
+      expect(first).to eq(second)
+      expect(first).not_to eq(drawing(11))
+    end
+
+    it "compares kind-tagged variants only when the variant matches" do
+      move = Eikogram::Segment.move_to(x: 1, y: 2)
+      close = Eikogram::Segment.close
+
+      expect(move).to eq(Eikogram::Segment.move_to(x: 1, y: 2))
+      expect(move).not_to eq(Eikogram::Segment.line_to(x: 1, y: 2))
+      expect(close).to eq(Eikogram::Segment.close)
+    end
+
+    it "compares mutable value objects by their current contents" do
+      first = Eikogram::PathGeometry.new(segments: [Eikogram::Segment.close])
+      second = Eikogram::PathGeometry.new(segments: [Eikogram::Segment.close])
+
+      expect(first).to eq(second)
+      second.push(Eikogram::Segment.move_to(x: 0, y: 0))
+      expect(first).not_to eq(second)
+    end
+
+    it "compares loss reports by their entries" do
+      report = Eikogram::LossReport.loss("clip", "clip approximated")
+      other = Eikogram::LossReport.faithful
+      other.push("clip", "clip approximated")
+      entry = Eikogram::LossEntry.new(code: "clip", detail: "clip approximated")
+
+      expect(report).to eq(other)
+      expect(report.entries.first).to eq(entry)
+    end
+
+    it "is unequal to values outside the model class" do
+      color = Eikogram::Color.black
+
+      expect(color == nil).to be(false)
+      expect(color == :black).to be(false)
+      expect(color == [0, 0, 0]).to be(false)
+      expect(color == Eikogram::FillStyle.none).to be(false)
+    end
+
+    it "keeps eql? and hash consistent with ==" do
+      first = Eikogram::TextDraw.new(x: 1, y: 2, font_height: 10,
+                                     color: Eikogram::Color.black, content: "hi")
+      second = Eikogram::TextDraw.new(x: 1, y: 2, font_height: 10,
+                                      color: Eikogram::Color.black, content: "hi")
+
+      expect(second.eql?(first)).to be(true)
+      expect(second.hash).to eq(first.hash)
+      expect({ first => :value }[second]).to eq(:value)
+    end
+
+    it "hashes -0.0 and 0.0 alike, as PartialEq equates them" do
+      negative = Eikogram::Matrix.new(dx: -0.0)
+      positive = Eikogram::Matrix.new(dx: 0.0)
+
+      expect(negative).to eq(positive)
+      expect(negative.hash).to eq(positive.hash)
+    end
+  end
 end

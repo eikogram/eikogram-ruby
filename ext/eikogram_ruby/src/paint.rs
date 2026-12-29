@@ -15,7 +15,8 @@ use ::eikogram::{
 
 use crate::drawing::DevicePoint;
 use crate::util::{
-    arg_error, array_arg, coerce_string, float_arg, integer_arg, obj_arg, type_error, Kw,
+    arg_error, array_arg, coerce_string, define_value_equality, float_arg, integer_arg, obj_arg,
+    type_error, Kw,
 };
 
 // ---------------------------------------------------------------------------
@@ -23,7 +24,7 @@ use crate::util::{
 // ---------------------------------------------------------------------------
 
 /// An opaque sRGB colour carried channel-wise.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Color", free_immediately, size)]
 pub(crate) struct Color {
     pub(crate) inner: CoreColor,
@@ -141,7 +142,7 @@ fn parse_line_cap(ruby: &Ruby, value: Value, name: &str) -> Result<CoreLineCap, 
 // ---------------------------------------------------------------------------
 
 /// A fill style: none, a solid colour, or a reference to a defined pattern.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::FillStyle", free_immediately, size)]
 pub(crate) struct FillStyle {
     pub(crate) inner: CoreFillStyle,
@@ -204,7 +205,7 @@ impl FillStyle {
 }
 
 /// A fill: no paint, a solid colour, or a reference to a defined pattern.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Fill", free_immediately, size)]
 pub(crate) struct Fill {
     pub(crate) inner: CoreFill,
@@ -308,7 +309,7 @@ pub(crate) fn fill_arg(ruby: &Ruby, value: Value, name: &str) -> Result<CoreFill
 // ---------------------------------------------------------------------------
 
 /// A resolved stroke width.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Width", free_immediately, size)]
 pub(crate) struct Width {
     pub(crate) inner: CoreWidth,
@@ -403,7 +404,7 @@ fn coerce_width(ruby: &Ruby, value: Value, name: &str) -> Result<CoreWidth, Erro
 // ---------------------------------------------------------------------------
 
 /// A line join: round, bevel, or miter with its limit.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::LineJoin", free_immediately, size)]
 pub(crate) struct LineJoin {
     pub(crate) inner: CoreLineJoin,
@@ -480,7 +481,7 @@ fn line_join_arg(
 // ---------------------------------------------------------------------------
 
 /// A resolved dash pattern in output units.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Dash", free_immediately, size)]
 pub(crate) struct Dash {
     pub(crate) inner: CoreDash,
@@ -531,7 +532,7 @@ fn dash_arg(ruby: &Ruby, value: Value, name: &str) -> Result<CoreDash, Error> {
 // ---------------------------------------------------------------------------
 
 /// A stroke, resolved by the producing transformer.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Stroke", free_immediately, size)]
 pub(crate) struct Stroke {
     pub(crate) inner: CoreStroke,
@@ -663,7 +664,7 @@ fn stroke_arg(ruby: &Ruby, value: Value, name: &str) -> Result<CoreStroke, Error
 
 /// The paint attached to a drawn shape: fill, stroke and an optional clip
 /// reference.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[magnus::wrap(class = "Eikogram::PathPaint", free_immediately, size)]
 pub(crate) struct PathPaint {
     pub(crate) inner: CorePathPaint,
@@ -721,7 +722,7 @@ pub(crate) fn arrangement_name(arrangement: &CoreArrangement) -> &'static str {
 }
 
 /// How a drawn shape's paint attaches to its geometry.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Arrangement", free_immediately, size)]
 pub(crate) struct Arrangement {
     pub(crate) inner: CoreArrangement,
@@ -827,7 +828,7 @@ pub(crate) fn arrangement_arg(
 // ---------------------------------------------------------------------------
 
 /// The resolved device pen: style bits, width and colour.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::DevicePen", free_immediately, size)]
 pub(crate) struct DevicePen {
     pub(crate) inner: CoreDevicePen,
@@ -866,7 +867,7 @@ impl DevicePen {
 }
 
 /// The resolved device brush: a solid colour or a raster pattern reference.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::DeviceBrush", free_immediately, size)]
 pub(crate) struct DeviceBrush {
     pub(crate) inner: CoreDeviceBrush,
@@ -921,7 +922,7 @@ impl DeviceBrush {
 }
 
 /// The resolved device paint a drawn run selects.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[magnus::wrap(class = "Eikogram::DevicePaint", free_immediately, size)]
 pub(crate) struct DevicePaint {
     pub(crate) inner: CoreDevicePaint,
@@ -1080,6 +1081,21 @@ pub(crate) fn define(ruby: &Ruby, module: RModule) -> Result<(), Error> {
     device_paint.define_method("pen", method!(DevicePaint::pen, 0))?;
     device_paint.define_method("brush", method!(DevicePaint::brush, 0))?;
     device_paint.define_method("miter_limit", method!(DevicePaint::miter_limit, 0))?;
+
+    // Value equality on every paint class: `==`, `eql?` and `hash` follow
+    // the wrapped eikogram value's Rust `PartialEq`.
+    define_value_equality!(color, Color)?;
+    define_value_equality!(fill_style, FillStyle)?;
+    define_value_equality!(fill, Fill)?;
+    define_value_equality!(width, Width)?;
+    define_value_equality!(line_join, LineJoin)?;
+    define_value_equality!(dash, Dash)?;
+    define_value_equality!(stroke, Stroke)?;
+    define_value_equality!(path_paint, PathPaint)?;
+    define_value_equality!(arrangement, Arrangement)?;
+    define_value_equality!(device_pen, DevicePen)?;
+    define_value_equality!(device_brush, DeviceBrush)?;
+    define_value_equality!(device_paint, DevicePaint)?;
 
     Ok(())
 }

@@ -63,9 +63,9 @@ dependencies = [
 
 [[package]]
 name = "eikogram"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4dbbbfe3e305b8ad7723575b08a09571534003103e378cdd0f9af9ec4f2b5ca6"
+checksum = "752013d1692ef572c40d7bb28375449d0355b400bf9541977a4fb979e0417fa3"
 
 [[package]]
 name = "eikogram_ruby"
