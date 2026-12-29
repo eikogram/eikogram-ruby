@@ -10,7 +10,7 @@ use ::eikogram::{
     Segment as CoreSegment,
 };
 
-use crate::util::{arg_error, array_arg, coerce_string, obj_arg, Kw};
+use crate::util::{arg_error, array_arg, coerce_string, define_value_equality, obj_arg, Kw};
 
 // ---------------------------------------------------------------------------
 // CoordJoin (a Symbol: :tuple or :sequence)
@@ -44,7 +44,7 @@ pub(crate) fn parse_coord_join(
 // ---------------------------------------------------------------------------
 
 /// A 2D affine matrix in output space.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Matrix", free_immediately, size)]
 pub(crate) struct Matrix {
     pub(crate) inner: CoreMatrix,
@@ -105,7 +105,7 @@ impl Matrix {
 /// `kind` is `:move_to`, `:line_to`, `:cubic_to`, `:arc_to` or `:close`; the
 /// coordinate accessors carry a value only for the matching kind (nil
 /// otherwise).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 #[magnus::wrap(class = "Eikogram::Segment", free_immediately, size)]
 pub(crate) struct Segment {
     pub(crate) inner: CoreSegment,
@@ -271,6 +271,7 @@ impl Segment {
 // ---------------------------------------------------------------------------
 
 /// Authored path geometry: an ordered segment list plus the pair-join style.
+#[derive(Clone, Debug, PartialEq)]
 #[magnus::wrap(class = "Eikogram::PathGeometry", free_immediately, size)]
 pub(crate) struct PathGeometry {
     inner: RefCell<CorePathGeometry>,
@@ -379,6 +380,12 @@ pub(crate) fn define(ruby: &Ruby, module: RModule) -> Result<(), Error> {
     path_geometry.define_method("<<", method!(PathGeometry::push, 1))?;
     path_geometry.define_method("size", method!(PathGeometry::size, 0))?;
     path_geometry.define_method("length", method!(PathGeometry::size, 0))?;
+
+    // Value equality on every geometry class: `==`, `eql?` and `hash` follow
+    // the wrapped eikogram value's Rust `PartialEq`.
+    define_value_equality!(matrix, Matrix)?;
+    define_value_equality!(segment, Segment)?;
+    define_value_equality!(path_geometry, PathGeometry)?;
 
     Ok(())
 }
