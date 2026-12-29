@@ -121,7 +121,7 @@ RSpec.describe Eikogram do
       # Before the gem-loading step became main-Ractor-only, this died in the
       # worker on `require` itself. What a family validator then does with its
       # own module-level state is that gem's own Ractor issue (the bundled
-      # eikogram-svg-conform still keeps a class-level profile cache).
+      # embedded eikogram-svg conformance lens still keeps a profile cache).
       result = ractor_result(Ractor.new(Fixtures::SVG_VALID) { |bytes| Eikogram.validate_bytes(bytes) })
 
       expect(result.format).to eq(:svg)
