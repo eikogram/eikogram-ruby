@@ -128,7 +128,7 @@ RSpec.describe Eikogram::CLI do
     it "lists every format with its validator and profiles" do
       status, out = run("formats")
       expect(status).to eq(0)
-      %w[svg pdf cgm emf postscript eikogram-svg-conform eikogram-pdf webcgm21].each do |needle|
+      %w[svg pdf cgm emf postscript eikogram-svg eikogram-pdf webcgm21].each do |needle|
         expect(out).to include(needle)
       end
     end

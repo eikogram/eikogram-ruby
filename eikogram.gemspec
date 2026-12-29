@@ -16,8 +16,8 @@ Gem::Specification.new do |spec|
     bound natively from the eikogram Rust crate. It also provides the
     `eikogram` command, which detects a file's vector format from its bytes
     (SVG, PDF, CGM, EMF, PostScript/EPS) and runs that format's family-gem
-    validator: eikogram-svg-conform, eikogram-pdf, eikogram-cgm,
-    eikogram-emf and eikogram-postscript. Named profiles are selected with
+    validator: eikogram-svg (embedded SVG conformance lens), eikogram-pdf,
+    eikogram-cgm, eikogram-emf and eikogram-postscript. Named profiles are selected with
     --profile, and the verdict is reported in plain text or JSON.
   HEREDOC
 
@@ -62,7 +62,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "eikogram-pdf", "~> 0.8"
   spec.add_dependency "eikogram-postscript", "~> 0.2"
   spec.add_dependency "eikogram-svg", "~> 0.14"
-  spec.add_dependency "eikogram-svg-conform", "~> 0.2"
   spec.add_dependency "lens_core", "~> 0.1"
   spec.add_dependency "rexml", "~> 3.3"
 end

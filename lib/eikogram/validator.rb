@@ -5,7 +5,7 @@ require "rexml/document"
 module Eikogram
   # Validates one file (or its bytes) by detecting the format from content
   # and dispatching to that format's family-gem validator:
-  # eikogram-svg-conform for SVG, eikogram-pdf for PDF, eikogram-cgm for CGM,
+  # eikogram-svg (embedded conformance lens) for SVG, eikogram-pdf for PDF, eikogram-cgm for CGM,
   # eikogram-emf for EMF, and eikogram-postscript for PostScript/EPS.
   module Validator
     # The tables below are GLOBAL READ-ONLY: built once when this file loads,
@@ -24,7 +24,7 @@ module Eikogram
 
     VALIDATOR_GEMS = Ractor.make_shareable(
       {
-        svg: "eikogram-svg-conform", pdf: "eikogram-pdf", cgm: "eikogram-cgm",
+        svg: "eikogram-svg", pdf: "eikogram-pdf", cgm: "eikogram-cgm",
         emf: "eikogram-emf", postscript: "eikogram-postscript"
       },
     )
@@ -160,7 +160,7 @@ module Eikogram
       end
 
       load_validator(:svg)
-      result = Eikogram::SvgConform::Validator.new.validate(bytes, profile: name)
+      result = Eikogram::Svg.validate(bytes, profile: name)
       result_from(path, :svg, name, svg_diagnostics(result))
     end
 

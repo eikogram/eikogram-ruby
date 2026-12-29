@@ -2,7 +2,7 @@
 
 RSpec.describe Eikogram::Validator do
   describe "SVG" do
-    it "runs eikogram-svg-conform with the base profile by default" do
+    it "runs the embedded eikogram-svg conformance lens with the base profile by default" do
       result = described_class.validate_bytes(Fixtures::SVG_VALID, path: "valid.svg")
       expect(result.format).to eq(:svg)
       expect(result.profile).to eq("base")
