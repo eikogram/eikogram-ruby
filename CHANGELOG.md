@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - The Drawing Model classes compare by value: `==`, `eql?` and `hash`
   follow the wrapped `eikogram` value's `PartialEq`.
 - Bind `eikogram` 0.1.2 (default-feature vocabulary unchanged from 0.1.1;
   the crate's optional `gradients` and `raster` features stay off).
+- Build the native extension on magnus 0.9.5 (the Ruby 4.1 Windows `rb_len_t` build fix).
 
 ## 0.1.0
 
