@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3
+
+- `eikogram validate` runs SVG through the embedded eikogram-svg conformance
+  lens (`Eikogram::Svg.validate`); the standalone `eikogram-svg-conform`
+  dependency is dropped.
+- The PDF named profiles, CGM (WebCGM 2.1) and EMF run through the embedded
+  conformance lenses of their family gems (`Eikogram::Pdf.validate`,
+  `Eikogram::Cgm.validate`, `Eikogram::Emf.validate`).
+- Diagnostic codes follow the lenses' requirement ids: PDF profile violations
+  gain the `pdf.` prefix (e.g. `pdf.6.1-2`) and CGM WebCGM findings the
+  `webcgm.` prefix (e.g. `webcgm.missing_profile_id`).
+
 ## 0.1.2
 
 - The Drawing Model classes compare by value: `==`, `eql?` and `hash`
