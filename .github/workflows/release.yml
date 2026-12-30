@@ -16,13 +16,44 @@ name: release
 # (OIDC): the rubygems/configure-rubygems-credentials step exchanges the
 # Actions id-token for a short-lived push credential. An already-pushed
 # gem/version is treated as success (idempotent).
+#
+# Recovery: a dispatch with publish_run_id set publishes the pkg-*
+# artifacts of that earlier run of this workflow without rebuilding
+# (the build job is skipped; tag + commit name the release the recovered
+# gems belong to). Used when a build run is blocked in its verify-gems
+# host cells (e.g. macOS runners unavailable) but the cross-built gems
+# exist.
 on:
   workflow_dispatch:
+    inputs:
+      publish_run_id:
+        description: >-
+          Recovery: publish the gems built by this earlier run of this
+          workflow instead of building (skips the build job).
+        required: false
+        default: ''
+        type: string
+      tag:
+        description: >-
+          Recovery: the release tag the recovered gems belong to (required
+          with publish_run_id; the skipped build cannot report it).
+        required: false
+        default: ''
+        type: string
+      commit:
+        description: >-
+          Recovery: commit a newly created release tag points at (the
+          recovered build's commit; ignored when the tag exists).
+        required: false
+        default: ''
+        type: string
 
 # ONE release at a time — duplicate dispatches queue behind an in-flight
-# publish instead of racing it into a half-published gem.
+# publish instead of racing it into a half-published gem. A recovery
+# dispatch (publish_run_id set) runs in its own group: the run it recovers
+# is blocked in its build job and never reaches a publish job.
 concurrency:
-  group: release
+  group: "release-${{ (github.event_name == 'workflow_dispatch' && inputs.publish_run_id != '') && 'recover' || 'serial' }}"
   cancel-in-progress: false
 
 permissions:
@@ -31,6 +62,8 @@ permissions:
 jobs:
   build:
     name: "Build (shared train, publish: false)"
+    # a recovery dispatch publishes an earlier run's artifacts: no rebuild
+    if: ${{ inputs.publish_run_id == '' }}
     uses: leptris/.github/.github/workflows/native-gem-release.yml@main
     with:
       gem: eikogram
@@ -54,9 +87,13 @@ jobs:
   publish:
     name: Publish
     needs: build
+    if: >-
+      always() && !cancelled() && !failure() &&
+      (needs.build.result == 'success' || (inputs.publish_run_id != '' && needs.build.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
       id-token: write
       attestations: write
     steps:
@@ -65,10 +102,20 @@ jobs:
           ruby-version: "3.4"
 
       - uses: actions/download-artifact@v8
+        if: ${{ inputs.publish_run_id == '' }}
         with:
           pattern: pkg-*
           merge-multiple: true
           path: pkg/
+
+      - uses: actions/download-artifact@v8
+        if: ${{ inputs.publish_run_id != '' }}
+        with:
+          pattern: pkg-*
+          merge-multiple: true
+          path: pkg/
+          run-id: ${{ inputs.publish_run_id }}
+          github-token: ${{ github.token }}
 
       - name: List built gems
         run: ls -la pkg/
@@ -114,5 +161,6 @@ jobs:
       - name: Attach the gems and provenance to the GitHub release
         uses: claricle/.github/.github/actions/release-attach@34301197a16d42202a6eccc24e8de1bd7a799a43
         with:
-          tag: ${{ needs.build.outputs.tag }}
+          tag: ${{ inputs.tag != '' && inputs.tag || needs.build.outputs.tag }}
           directory: ${{ steps.provenance.outputs.directory }}
+          commit: ${{ inputs.commit != '' && inputs.commit || github.sha }}
