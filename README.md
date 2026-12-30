@@ -95,9 +95,9 @@ eikogram --help
 | Format | Validator | Profiles |
 |---|---|---|
 | SVG | `eikogram-svg` (`Eikogram::Svg.validate`, embedded conformance lens) | `base` (default), `lucid_fix`, `metanorma-sample`, `no_external_css`, `svg_1_1_full_static`, `svg_1_2_rfc`, `svg_1_2_rfc_with_rdf`, `svg_2_secure_static` |
-| PDF | `eikogram-pdf` (`Eikogram::Pdf::Conformance`; the default lens is the structural check) | `pdf_a` (levels `a1b`..`a4`), `pdf_ua`, `pdf_x` (levels `x1a`, `x3`, `x4`, `x6`), `pdf_vt` (levels `vt1`, `vt2`), `pades` (levels `b-b`, `b-t`, `b-lt`, `b-lta`), `ltv`, `pdf_2_af`, `tagged_pdf` |
-| CGM | `eikogram-cgm` (`Eikogram::Cgm::WebCGM`) | `webcgm21` (default) |
-| EMF | `eikogram-emf` (`Eikogram::Emf::Conformance`) | `strict` (default), `tolerant` |
+| PDF | `eikogram-pdf` (`Eikogram::Pdf.validate`, embedded conformance lens; the default lens is the structural check) | `pdf_a` (levels `a1b`..`a4`), `pdf_ua`, `pdf_x` (levels `x1a`, `x3`, `x4`, `x6`), `pdf_vt` (levels `vt1`, `vt2`), `pades` (levels `b-b`, `b-t`, `b-lt`, `b-lta`), `ltv`, `pdf_2_af`, `tagged_pdf` |
+| CGM | `eikogram-cgm` (`Eikogram::Cgm.validate`, embedded WebCGM 2.1 lens) | `webcgm21` (default) |
+| EMF | `eikogram-emf` (`Eikogram::Emf.validate`, embedded conformance lens) | `strict` (default), `tolerant` |
 | PostScript/EPS | `eikogram-postscript` (`Eikogram::Postscript.validate`) | no named profiles; `--level 1\|2\|3` selects the language level (default: the document's `%%LanguageLevel`) |
 
 For PDF profiles with levels, `--level` selects one (e.g. `--profile pdf_a

@@ -36,22 +36,23 @@ module Eikogram
     SVG_ISSUE_SEVERITY_FALLBACK = :error
 
     # The named profiles per format, with descriptions and the levels where
-    # a profile takes a `--level` selector.
+    # a profile takes a `--level` selector. The PDF profile names are the
+    # Eikogram::Pdf.validate profile families.
     PDF_PROFILES = Ractor.make_shareable(
       [
-        { name: "pdf_a", validator: :PdfA, levels: %w[a1b a1a a2b a2a a3b a3a a4],
+        { name: "pdf_a", levels: %w[a1b a1a a2b a2a a3b a3a a4],
           description: "PDF/A (ISO 19005) archival conformance; levels a1b..a4, default a2b" },
-        { name: "pdf_ua", validator: :PdfUA, description: "PDF/UA (ISO 14289) accessibility conformance" },
-        { name: "pdf_x", validator: :PdfX, levels: %w[x1a x3 x4 x6],
+        { name: "pdf_ua", description: "PDF/UA (ISO 14289) accessibility conformance" },
+        { name: "pdf_x", levels: %w[x1a x3 x4 x6],
           description: "PDF/X (ISO 15930) print exchange conformance; levels x1a, x3, x4, x6, default x4" },
-        { name: "pdf_vt", validator: :PdfVT, levels: %w[vt1 vt2],
+        { name: "pdf_vt", levels: %w[vt1 vt2],
           description: "PDF/VT (ISO 16612-2) variable data printing conformance; levels vt1, vt2, default vt1" },
-        { name: "pades", validator: :Pades, levels: %w[b-b b-t b-lt b-lta],
+        { name: "pades", levels: %w[b-b b-t b-lt b-lta],
           level_map: { "b-b" => :"B-B", "b-t" => :"B-T", "b-lt" => :"B-LT", "b-lta" => :"B-LTA" }.freeze,
           description: "PAdES (ETSI EN 319 142) signature conformance; levels b-b, b-t, b-lt, b-lta, default b-b" },
-        { name: "ltv", validator: :Ltv, description: "Long-term validation (ETSI EN 319 102-1)" },
-        { name: "pdf_2_af", validator: :Pdf2AF, description: "PDF 2.0 Associated Files conformance" },
-        { name: "tagged_pdf", validator: :TaggedPdf, description: "Tagged PDF accessibility conformance" },
+        { name: "ltv", description: "Long-term validation (ETSI EN 319 102-1)" },
+        { name: "pdf_2_af", description: "PDF 2.0 Associated Files conformance" },
+        { name: "tagged_pdf", description: "Tagged PDF accessibility conformance" },
       ],
     )
 
@@ -175,8 +176,9 @@ module Eikogram
       spec = PDF_PROFILES.find { |candidate| candidate[:name] == profile }
       raise Error, unknown_profile_message(:pdf, profile) unless spec
 
-      diagnostics = pdf_profile_diagnostics(document, spec, level)
-      result_from(path, :pdf, profile, diagnostics)
+      report = Eikogram::Pdf.validate(document, profile: spec[:name].to_sym,
+                                                level: pdf_level(spec, level))
+      result_from(path, :pdf, profile, report.diagnostics.map { |diagnostic| lens_diagnostic(diagnostic) })
     end
 
     def pdf_document(path, bytes, profile)
@@ -206,12 +208,8 @@ module Eikogram
       raise Error, "profile #{name} takes no level" if level
 
       load_validator(:emf)
-      report = Eikogram::Emf::Conformance.check(bytes, profile: name.to_sym)
-      diagnostics = report.diagnostics.map do |diagnostic|
-        Diagnostic.new(code: diagnostic.requirement_id, severity: diagnostic.severity,
-                       message: diagnostic.message, offset: diagnostic.offset)
-      end
-      result_from(path, :emf, name, diagnostics)
+      report = Eikogram::Emf.validate(bytes, profile: name.to_sym)
+      result_from(path, :emf, name, report.diagnostics.map { |diagnostic| lens_diagnostic(diagnostic) })
     end
 
     def validate_postscript(path, bytes, profile, level)
@@ -308,15 +306,6 @@ module Eikogram
                      status: diagnostics.empty? ? :conformant : :nonconformant, diagnostics: diagnostics)
     end
 
-    def pdf_profile_diagnostics(document, spec, level)
-      selected = pdf_level(spec, level)
-      validator = Eikogram::Pdf::Conformance.const_get(spec[:validator])
-      result = selected ? validator.validate(document, level: selected) : validator.validate(document)
-      result.violations.map do |violation|
-        Diagnostic.new(code: violation.rule_id, severity: violation.severity, message: violation.message)
-      end
-    end
-
     def pdf_level(spec, level)
       return nil if level.nil?
 
@@ -329,6 +318,18 @@ module Eikogram
       end
 
       spec[:level_map] ? spec[:level_map].fetch(key) : key.to_sym
+    end
+
+    # One diagnostic from a family gem's conformance lens: the
+    # Eikogram::Pdf, Eikogram::Cgm and Eikogram::Emf validate reports are
+    # diagnostics-v1 LensCore::Report objects whose diagnostics carry the
+    # requirement id, severity and an optional binary or XML location.
+    def lens_diagnostic(diagnostic)
+      location = diagnostic.location
+      Diagnostic.new(code: diagnostic.requirement_id, severity: diagnostic.severity,
+                     message: diagnostic.message,
+                     offset: location&.byte_offset, line: location&.line,
+                     column: location&.column)
     end
 
     def parse_cgm(path, bytes, profile)
@@ -354,11 +355,8 @@ module Eikogram
 
     def cgm_webcgm_diagnostics(document)
       load_validator(:cgm)
-      report = Eikogram::Cgm::WebCGM.validate(document)
-      report.diagnostics.map do |diagnostic|
-        Diagnostic.new(code: diagnostic.code, severity: diagnostic.severity,
-                       message: diagnostic.message, offset: diagnostic.offset)
-      end
+      report = Eikogram::Cgm.validate(document)
+      report.diagnostics.map { |diagnostic| lens_diagnostic(diagnostic) }
     end
   end
 end

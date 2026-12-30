@@ -44,6 +44,7 @@ RSpec.describe Eikogram::Validator do
       expect(result.status).to eq(:nonconformant)
       expect(result.diagnostics).not_to be_empty
       expect(result.diagnostics.any?(&:error?)).to be(true)
+      expect(result.diagnostics.map(&:code)).to include("pdf.6.1-2")
     end
 
     it "accepts a level for a level-bearing profile" do
@@ -77,7 +78,7 @@ RSpec.describe Eikogram::Validator do
       bytes = Fixtures.webcgm_bytes(description: "ProfileEd:2.1 ColourClass:colour")
       result = described_class.validate_bytes(bytes, path: "no-profile-id.cgm")
       expect(result.status).to eq(:nonconformant)
-      expect(result.diagnostics.map(&:code)).to include("missing_profile_id")
+      expect(result.diagnostics.map(&:code)).to include("webcgm.missing_profile_id")
     end
 
     it "reports malformed clear-text CGM as nonconformant" do
@@ -99,6 +100,7 @@ RSpec.describe Eikogram::Validator do
       expect(result.profile).to eq("strict")
       expect(result.status).to eq(:nonconformant)
       expect(result.diagnostics).not_to be_empty
+      expect(result.diagnostics.map(&:code)).to include("emf.header.handles")
     end
 
     it "accepts the tolerant profile" do
