@@ -117,7 +117,7 @@ RSpec.describe Eikogram::Validator do
   end
 
   describe "PostScript" do
-    it "validates source with eikogram-postscript" do
+    it "validates source with eikogram-ps" do
       result = described_class.validate_bytes(Fixtures.postscript_valid, path: "valid.ps")
       expect(result.format).to eq(:postscript)
       expect(result.status).to eq(:conformant), [result.note, result.diagnostics.map(&:to_h)].inspect

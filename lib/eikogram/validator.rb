@@ -6,7 +6,7 @@ module Eikogram
   # Validates one file (or its bytes) by detecting the format from content
   # and dispatching to that format's family-gem validator:
   # eikogram-svg (embedded conformance lens) for SVG, eikogram-pdf for PDF, eikogram-cgm for CGM,
-  # eikogram-emf for EMF, and eikogram-postscript for PostScript/EPS.
+  # eikogram-emf for EMF, and eikogram-ps for PostScript/EPS.
   module Validator
     # The tables below are GLOBAL READ-ONLY: built once when this file loads,
     # deep-frozen and shareable, so every Ractor reads the same objects. A
@@ -25,7 +25,7 @@ module Eikogram
     VALIDATOR_GEMS = Ractor.make_shareable(
       {
         svg: "eikogram-svg", pdf: "eikogram-pdf", cgm: "eikogram-cgm",
-        emf: "eikogram-emf", postscript: "eikogram-postscript"
+        emf: "eikogram-emf", postscript: "eikogram-ps"
       },
     )
 
@@ -219,7 +219,7 @@ module Eikogram
       end
 
       load_validator(:postscript)
-      report = Eikogram::Postscript.validate(bytes, level: level&.to_i, engine: :auto)
+      report = Eikogram::Ps.validate(bytes, level: level&.to_i, engine: :auto)
       diagnostics = report.diagnostics.map do |diagnostic|
         context = diagnostic.context.is_a?(Hash) ? diagnostic.context : {}
         Diagnostic.new(code: diagnostic.requirement_id, severity: diagnostic.severity,
