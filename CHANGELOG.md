@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Depend on `eikogram-ps` (renamed from `eikogram-postscript`) and validate
+  PostScript through `Eikogram::Ps.validate`.
+
 ## 0.1.3
 
 - `eikogram validate` runs SVG through the embedded eikogram-svg conformance
