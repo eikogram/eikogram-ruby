@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - Depend on `eikogram-ps` (renamed from `eikogram-postscript`) and validate
   PostScript through `Eikogram::Ps.validate`.
